@@ -1,7 +1,7 @@
 # Decentralized relational database
 ## Product requirements document
 
-**Draft 0.1 · 30 December 2026 · Proposed release criteria**
+**Draft 0.2 · 30 December 2026 · Proposed release criteria**
 
 For product, engineering and QA. The companion [technical architecture](Decentralized-RDBMS-Architecture.md) maps each requirement to a 4+1 scenario. The name is descriptive. No product name, delivery date or benchmark result is implied.
 
@@ -33,11 +33,17 @@ A convergent read can be stale. A client may request a minimum causal frontier, 
 
 **Finality** means reconciliation cannot invalidate an acknowledged business decision. A later authorized return may change stock. The original sale remains a valid sale. **Durability** identifies how many independent copies must survive before success. A local-only receipt cannot survive permanent loss of its sole copy. **Convergence** requires surviving records, compatible rules and eventual delivery among authorized replicas with matching subscriptions.
 
+**Request identity and recovery.** The application persists the full request token before sending it. A stable home authority is bound at issuance, not chosen by the receiving node or changed on retry. A peer with no verified decision or authority must defer or report unknown, even if it has enough rights for an independent sale. A different request token is a different logical operation; application-level business keys need their own invariants.
+
+**External effects.** A committed receipt establishes a database decision, not completion of an external API call. External-effect delivery is a separate opt-in P1 workflow with a durable effect intent, stable idempotency key and observable delivery status. Arbitrary third-party APIs do not inherit exactly-once guarantees. If an ambiguous delivery cannot be safely resolved, stop automatic retries and expose reconciliation rather than invalidating the database decision.
+
 ### User-visible decision flow
 
 ```mermaid
 flowchart TD
-    Q[Submit command with stable request ID] --> K{Known request?}
+    Q[Submit stable home-bound request token] --> H{Verified home authority or receipt?}
+    H -->|No| U[Report unknown or defer without effects]
+    H -->|Yes| K{Known request?}
     K -->|Yes| L[Return stored outcome or resolve pending decision]
     K -->|No| P{Policy permits execution?}
     P -->|No| X[Reject before commit]
@@ -48,17 +54,19 @@ flowchart TD
     W -->|Yes| V[Validate with participating actors]
     V -->|Agreed| C
     V -->|Definitive refusal| X
-    V -->|Lost reply| U[Report unknown and look up same ID]
+    V -->|Lost reply| U
     C --> R[Return final receipt]
     C --> S[Replicate authorized effects]
+    C -.-> E[Dispatch committed external intent if enabled]
+    E -.-> O[Track delivery outcome separately]
 ```
 
 ## 3. Scope and sequencing
 
 | Increment | Deliverable | Exit condition |
 |---|---|---|
-| P0 · Offline vertical slice | Rust core, embedded SQL, native and browser peers, typed operations, durable local receipts, static actor assignments, transferable stock rights, direct peer sync | S1–S3 and S5 pass, including crash and duplicate delivery tests. Unsupported distributed SQL fails explicitly. |
-| P1 · Coordinated release | Replicated authority, safe handoff, cross-actor serializable transactions, consistent distributed reads, schema transitions, bounded history retention | S1–S7 pass. Cross-mode dependencies and recovery have independent review. |
+| P0 · Offline vertical slice | Rust core, embedded SQL, native and browser peers, typed operations, durable local receipts, static actor assignments, transferable stock rights, direct peer sync | S1–S3, S5, S9 and S10 pass, including cross-peer retries, local-store loss and duplicate delivery tests. Unsupported distributed SQL fails explicitly. |
+| P1 · Coordinated release | Replicated authority, authenticated routing and safe handoff, cross-actor serializable transactions, consistent distributed reads, schema transitions, bounded history retention, optional external-effect delivery | S1–S7 and S9–S12 pass. Cross-mode dependencies and recovery have independent review. |
 | P2 · Optional integrations | O2 transport and capability host, sovereign placement, Digital White Room (DWR), SliceFS snapshot adapter | Each enabled extension passes its own conformance suite. S8 gates the sovereignty and DWR integration. |
 
 P0 supports tables with explicit primary keys, local constraints and indexes, parameterized reads, local joins and aggregates, and registered mutations. A table with unrestricted local writes must be isolated from replicated invariants. Cross-peer arbitrary DDL, transparent compatibility with a particular SQL wire protocol, and unrestricted offline multi-writer SQL are outside P0.
@@ -84,6 +92,10 @@ The standalone product needs no O2 account, private/public classification, DWR p
 | R11 | P1 | Offer consistent multi-peer reads and a minimum causal frontier. | No read sees half of a transaction. Missing snapshots cause wait or explicit refusal. |
 | R12 | P2 | Allow optional per-dataset placement, release and joint processing policies. | A forbidden export fails closed. Disabling the extension preserves standalone operation for unrestricted datasets. |
 | R13 | P2 | Keep confidential execution separate from durable transaction decisions. | Destroying the room cannot undo a decided transaction or create a second effect on retry. |
+| R14 | P0 | Bind each logical request to one stable home authority, independently of the receiving peer. | A simultaneous or lost-response retry at a disconnected non-home peer cannot create a second sale, even with spare rights. Return the prior receipt, defer or report unknown. [#29](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/29) · S9 |
+| R15 | P0 | Distinguish restart, sole-copy destruction and stale/clone recovery; never recreate spending rights from uncertain storage. | Browser restart returns original receipt. Origin reset before independent sync reports recovery unavailable and quarantines grants. Clonable/rollback-prone offline state is not eligible for scarce authoritative grants without independently verified nonforking evidence. [#28](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/28) · S10 |
+| R16 | P1 | Persist optional external-effect intents with the business decision; dispatch with durable stable effect IDs and track outcome separately. | Crash before commit produces no effect. Lost delivery response is replayed only against a qualified idempotent receiver; otherwise stop on unknown and reconcile. [#26](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/26) · S11 |
+| R17 | P1 | Authenticate actor routing and migrate authority/state without overlapping writers or losing deduplication/receipts. | Stale routes and interrupted handoff cannot create a second authority. An old valid effect replays once; a stale new command is refused. [#27](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/27) · S12 |
 
 ## 5. Worked acceptance example
 
@@ -107,6 +119,13 @@ sequenceDiagram
 
 A transfer retry, a duplicate order message or repeated synchronization must leave the same three sales and zero stock. A single request for two units with only one right must fail as a whole. Applications may explicitly split a request before submission.
 
+### Additional failure acceptance gates
+
+- **S9 / cross-peer retry:** A commits one sale, its response is lost, and B receives the same request while disconnected and holding stock rights of its own. B lacks the home decision and must not spend. After reconnection, the client retrieves A's receipt. Exactly one order, one receipt and one debit.
+- **S10 / origin reset:** separately restart a browser worker with intact storage and erase a synthetic origin before independent synchronization. The former recovers the original receipt; the latter cannot claim rejection, recreate the grant or infer zero prior effects. Mark recovery unavailable and quarantine. Use only an isolated test profile.
+- **S11 / external delivery:** a fake receiver accepts an intent and the response is lost. An idempotent receiver yields one logical effect under replay. If the receiver cannot deduplicate or prove its outcome, delivery becomes unknown and needs reconciliation. Database commit remains final.
+- **S12 / actor migration:** relocate the stable authority under interrupted handoff; preserve its receipts, prepared state, grants and frontier. A stale location must not authorize a second writer. No automatic reclamation of a disconnected holder's rights.
+
 ## 6. Qualification and measurement
 
 These are proposed test gates. No implementation performance has been measured.
@@ -115,6 +134,9 @@ These are proposed test gates. No implementation performance has been measured.
 |---|---|---|
 | Safety | Exhaustively explore a bounded two-peer, three-right model. Run 10,000 seeded schedules across 3–5 peers with partitions, restarts, transfers and retries. | Zero negative rights, duplicate effects, fractured transactions or retracted receipts at any observed step. Record seeds and explored state counts. |
 | Convergence | Stop writes, restore delivery and drain every queue. Compare normalized business state, outstanding grants and receipt sets for identical subscriptions. | Exact agreement for every test schedule. No unexplained pending dependencies. |
+| Retry and recovery | Run S9 and S10 in native and isolated browser fixtures; test stale backup and unavailable authority. | Zero duplicate effects, no false rejected receipt or reused uncertain grant; distinguish same-store recovery from physical loss. |
+| External delivery (P1) | Inject failures on both sides of a fake receiver around the durable delivery intent and acknowledgment. | No dispatch before commit; one logical effect for qualified idempotent receiver, explicitly unresolved non-idempotent delivery. |
+| Authority handoff (P1) | Crash every handoff phase, replay stale routes and delayed valid commits. | No overlapping authorization or lost receipt, with progress conditional on authoritative evidence. |
 | Portability | Replay the same fixed corpus on Linux x86-64 and a Chromium worker using persistent storage. | Identical semantic output. Unsupported durability modes fail explicitly. |
 | Locality | Disconnect all network transports and inspect admission traces. | Zero synchronous remote calls on admitted local operations, including cached WASM execution. |
 | Performance | Compare direct embedded SQL with the registered sale on identical storage, sync settings and data. Run 5 trials of 10,000 orders per target. | Publish p50/p95/p99 latency, throughput, durable writes, bytes per sale and peak memory. Investigate median p95 overhead above 2× before release. |
@@ -126,6 +148,8 @@ These are proposed test gates. No implementation performance has been measured.
 - Which deployment profiles require a second durable copy before operators may release goods? Local durability is the pilot default.
 - Which browsers and storage retention policies qualify for authoritative offline grants? Until verified, use nonauthoritative replicas on unsupported devices.
 - How long may rights remain inaccessible after device loss? The safety default is indefinite quarantine until recovery evidence exists.
+- Which external receivers support durable idempotency and queryable outcomes? Define per-adapter guarantees and default unknown/manual reconciliation for others.
+- How is stable request-home binding encoded, authenticated and retained through migration? Validate offline issuance and cross-peer routing before release.
 - Which SQL dialect and compatibility level should follow the pilot? Base the choice on real applications and the embedded-engine evaluation.
 
 The architecture records proposed mechanisms, alternatives and evidence needed to resolve these questions.

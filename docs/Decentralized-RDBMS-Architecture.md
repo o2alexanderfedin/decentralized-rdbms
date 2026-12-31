@@ -1,7 +1,7 @@
 # Decentralized relational database
 ## Technical architecture · Kruchten 4+1
 
-**Draft 0.1 · 30 December 2026 · Proposed design**
+**Draft 0.2 · 30 December 2026 · Proposed design**
 
 Companion to the [product requirements](Decentralized-RDBMS-PRD.md). The diagrams describe logical responsibilities and proposed message flows. The protocols require modeling, implementation and fault testing before their guarantees can be claimed.
 
@@ -44,7 +44,8 @@ flowchart TB
 | Actor | Stable database, aggregate type and partition key | Serializes changes to an aggregate, including related tables and index entries. A physical node hosts many actors. |
 | Authority | Actor or protected index range, generation and writer set | Names the only writers able to make particular decisions. A locator is a routing hint. |
 | Grant | Issuer, holder, resource, unique allocation and restrictions | Confers a bounded right. Its consumption and transfer history determines the remaining amount. |
-| Command | Principal, stable request ID and canonical argument digest | Identifies a logical request across retries. A conflicting digest under the same ID is rejected. |
+| Command | Database, principal, stable home authority, unique request token and canonical argument/target digest | Identifies one logical request across peers and generations. A conflicting digest under the same token is rejected by its home; an unverified peer cannot decide. |
+| External effect | Committed transaction ID, effect ordinal, stable destination and payload digest | An immutable intent to a separately authorized receiver; delivery status is not the database decision. |
 | Commit | Transaction ID, origin sequence, causal parents, rules version and atomic effects | Represents one business decision. Only authorized projections travel to subscribers. |
 | Receipt | Request identity, outcome, transaction ID, causal frontier and durability scope | Allows a caller to distinguish committed work from pending synchronization. |
 
@@ -71,6 +72,9 @@ Each invariant has a named conflict domain. A customer actor may own its orders 
 4. **Convergence.** Replicas with identical subscription, rules and accepted history compute the same canonical state. Concurrent operations must commute under their declared semantics or have prior ordering evidence.
 5. **Authority continuity.** A writer cannot resume from an old snapshot with spending power already used. Each grant has one nonforking issuer history and one serial spending history per holder.
 6. **Policy continuity.** An opted-in placement or output restriction follows rows, derived columns, intermediate results, logs, checkpoints and recovery copies.
+
+7. **Request-home uniqueness.** Only the stable home authority (or its safely transferred successor) may create a terminal decision for a request token. Replicas may return verified receipts without reexecuting. Binding a different home creates a different identity; separate business-key uniqueness is an application invariant.
+8. **External-effect separation.** A committed external intent can be delivered, pending or unresolved independently of database finality. Never interpret a failed reply as proof of no effect.
 
 A convergent operation needs an argument that all admissible concurrent effects preserve the invariant **and the outcome returned to the caller**. Invariant confluence alone does not prove serializability or preserve arbitrary return values. For instance, a receipt may promise five units sold. It cannot promise the latest global stock count while offline.
 
@@ -104,7 +108,25 @@ sequenceDiagram
     P-->>A: Acknowledge durable frontier
 ```
 
-If validation fails, discard the uncommitted work. A deferred command reserves no rights and can be retried against new evidence. A definitive rejection closes that request. If the reply disappears after a possible commit, return UNKNOWN until the original authority resolves it. A lost client connection cannot trigger a second sale at another disconnected writer. Route retries to the same home authority or require an exclusive transferable request reservation.
+If validation fails, discard the uncommitted work. A deferred command reserves no rights and can be retried against new evidence. A definitive rejection closes that request. If the reply disappears after a possible commit, return UNKNOWN until the original authority resolves it. A lost client connection cannot trigger a second sale at another disconnected writer. The request token carries an authenticated stable home-domain designation bound at issuance (database, principal, home domain, opaque operation ID); persist the token before submission. P0 static assignments define accepted home mappings. The home binds canonical target and arguments and records terminal outcomes once. Never derive a new home from a retry's receiving node or changed payload; reject unverified homes and use an explicit exclusive reservation protocol if a future dynamic issuance mode is added. A non-home peer may forward, return a verified receipt, or report deferred/unknown; absence of a local row is not proof of rejection. Preserve receipt/digest evidence through authority migration and compaction. A different token is a different request, not automatically deduplicated by business intent.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Stable home A
+    participant B as Peer B
+    C->>A: Submit stable request token T
+    A->>A: Atomically commit receipt T
+    A--xC: Reply lost
+    Note over A,B: Partition, B holds independent stock rights
+    C->>B: Retry same T
+    B-->>C: Unknown or deferred, no debit
+    Note over A,B: Connectivity restored
+    C->>B: Lookup T
+    B->>A: Fetch verified decision
+    A-->>B: Original receipt
+    B-->>C: Original receipt, no reexecution
+```
 
 **Minimal local tables**
 
@@ -113,13 +135,31 @@ If validation fails, discard the uncommitted work. A deferred command reserves n
 | actor_head | actor ID, authority generation, last sequence, previous digest |
 | grants | grant ID, resource, holder, initial amount, cumulative consumption |
 | transfers | transfer ID, source grant, destination, amount, causal parent |
-| requests | unique principal and request ID, input digest, decision, receipt |
+| requests | stable home domain, principal and request token (unique within database), canonical target/input digest, decision, receipt |
 | commits | transaction ID, unique origin and sequence, parent references, schema and operation versions, effect manifest |
 | outbox / inbox | transaction ID and subscription, payload, delivery or staging state |
+| external_intents (P1) | stable effect ID, transaction ID, destination, payload digest, immutable authorized intent, delivery ledger |
 | applied | projection ID and transaction ID, durable applied frontier |
 | intents / decisions | transaction ID, participant set digest, locked ranges, staged effects and terminal decision |
 
-Store business rows, rights consumption, sequence advancement, receipt and outbox in one transactional store. Never acknowledge based on an in-memory CRDT mutation or on two unrelated successful file writes. Maintain a recoverable idempotency record through compaction. External hooks consume an outbox with downstream idempotency keys. Uncooperative external systems cannot be promised exactly-once execution.
+Store business rows, rights consumption, sequence advancement, receipt and outbox in one transactional store. Never acknowledge based on an in-memory CRDT mutation or on two unrelated successful file writes. Maintain a recoverable idempotency record through compaction. External hooks consume a separate committed outbox with downstream idempotency keys. No raw external I/O is available inside the guest or SQL commit.
+
+### 2.1.1 External effects and ambiguous delivery (P1)
+
+Derive a stable effect ID from database/transaction identity, effect ordinal and destination; store canonical payload digest and authorization separately. Insert the effect intent within the same SQL commit as the business decision. A dispatcher may only act for committed authorized intents. Persist a delivery attempt before sending, bound retry/backoff, and record a receiver receipt or verified lookup with its effect ID. A receiver must enforce durable idempotency and reject conflicting payloads under the same effect ID for an exactly-once *logical* effect guarantee. Delivery can remain pending after the database is committed. A qualified adapter may retry the same immutable intent after response loss; an unqualified/non-idempotent receiver that cannot establish the outcome transitions to UNKNOWN and halts automatic retry. A replacement dispatcher must not send an unresolved non-idempotent attempt; authorization may expire before dispatch and must be rechecked. Operator reconciliation or a new compensation command cannot rewrite original database history. Do not claim delivery exactly once in general or simulate this by simply suppressing effects.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: Atomic database commit with intent
+    Pending --> Attempting: Authorized durable attempt
+    Attempting --> Delivered: Verified receiver receipt
+    Attempting --> Pending: Safe idempotent retry
+    Attempting --> Unknown: Ambiguous unsafe retry
+    Unknown --> Delivered: Verified reconciliation
+    Unknown --> Refused: Verified non-delivery, explicit closure
+```
+
+Fault-test these states against a fake receiver, not a real payment or messaging system. Test crash before commit, before dispatch, after receiver acceptance and before local acknowledgment, restart, stale dispatcher and duplicate delivery. Database receipt and external delivery ledger remain independently inspectable.
 
 ### 2.2 Rights transfer and peer reconciliation
 
@@ -176,6 +216,27 @@ sequenceDiagram
 - A replacement manager reads the same replicated record. Consensus serializes abort and commit proposals. A missing quorum may block progress indefinitely. Never treat absence of a reply as proof of abort.
 - Readers encountering unresolved intents wait or resolve the decision. Serializable distributed reads acquire compatible locks across all relevant domains. Convergent reads use a common causally closed frontier with retained versions or wait. Independently reading the latest row at every peer can fracture an order.
 - A replicated group transfers membership using the chosen consensus library's safe reconfiguration protocol. A single disconnected writer requires explicit surrender with its last durable sequence and outstanding grants reconciled. Directory records alone cannot authorize failover.
+
+### 2.3.1 Actor discovery and fenced migration
+
+Resolve a stable actor/home domain to a location through authenticated directory hints, peer discovery or local routing cache. The location is not the authority. Validate generation, current writer membership, grant and prior handoff evidence before accepting a write; a stale, unauthenticated or uncertain location can only redirect with verified evidence or return unavailable. A migration transfers the complete authoritative state: committed frontier, receipts/request-home deduplication, outstanding grants, pending effect ledger, schema/rule versions, prepared locks and decisions. Snapshot staging is nonauthoritative. Activate only after commitment of safe reconfiguration or explicit surrender by the previous unique offline authority and reconciliation of outstanding grants. Never infer reclamation from a TTL, timeout or disconnected device. A quorum-backed group may change membership using its proven reconfiguration protocol; a disconnected single holder requires surrender or independent evidence that no unaccounted spend can survive. A crashed migration recovers the recorded phase, not a new owner election based on routing.
+
+```mermaid
+sequenceDiagram
+    participant O as Old authority
+    participant N as Candidate host
+    participant R as Routing peer
+    O->>N: Stage checkpoint, receipts and frontier
+    Note over O,N: Candidate cannot acknowledge writes
+    O->>O: Fence/surrender or commit safe quorum transition
+    O->>N: Verified handoff plus final delta
+    N->>N: Verify complete state and activate new generation
+    N->>R: Publish authenticated routing hint
+    R->>N: Retry existing token T
+    N-->>R: Existing receipt, no reexecution
+```
+
+The transition must never grant overlapping write authority. If evidence is incomplete, progress stops; valid old committed effects remain interpretable and replay exactly once. Epoch fencing blocks *new* stale writes but cannot revoke an outstanding offline grant. S12 qualifies all failure phases.
 
 ### 2.4 Optional sovereign execution
 
@@ -254,7 +315,7 @@ The linked projects are candidates. Pin exact revisions, review licensing and tr
 
 ### 3.3 Public interface and versioning
 
-Expose submit, explain, lookup, read-at-frontier, transfer-rights and inspect-peer operations. Explain describes expected admission without reserving anything. Revalidate at execution. Use canonical integers, explicit scale for decimal quantities, versioned collation and normalized key encodings. Keep protocol, schema, procedure and grant-policy versions separate.
+Expose submit, explain, lookup, read-at-frontier, transfer-rights and inspect-peer operations. Accept the full stable home-bound token for submit and lookup; expose optional P1 delivery status and reconciliation separately from commit outcome. Explain describes expected admission without reserving anything. Revalidate at execution. Use canonical integers, explicit scale for decimal quantities, versioned collation and normalized key encodings. Keep protocol, schema, procedure and grant-policy versions separate.
 
 For an incompatible migration, stop issuing affected grants, drain or explicitly account for outstanding rights, checkpoint the old frontier and install new rules through the appropriate authority. Retain historical decoders. An unknown record version is staged. Never discard a valid old commit because a newer schema exists.
 
@@ -287,10 +348,16 @@ The two edge devices can complete P0 with independent local grants. The three re
 | Failure | Safe behavior | Recovery |
 |---|---|---|
 | Browser suspended or disk full | No acknowledgment before durable commit | Reopen store, inspect receipt and resume outbox |
-| Local database erased | Sole-copy work can be lost and grants become uncertain | Restore verified replicas or quarantine. Never reissue from a stale snapshot. |
+| Local database erased | Sole-copy work can be lost and grants become uncertain | Restore verified replicas or quarantine. Never reissue from a stale snapshot. No recoverable evidence means UNKNOWN/recovery unavailable, not a definitive rejection. |
+| Worker restart with intact storage | Existing committed receipt and spent balance survive qualified persistence | Reopen, verify storage identity and replay same request token. |
+| Stale backup or cloned offline device | Cannot establish nonforking grant history from local state alone | Restore as nonauthoritative/read-only until independently verified frontier and authority; deny scarce offline authorization on unsupported hosts. |
 | Relay or DHT unavailable | Existing direct connections and authorized local commands continue | Rediscover and verify current membership before routing |
 | Decision quorum lost | Block conflicting prepared work | Reconstruct locks and query the decision when quorum returns |
 | Malicious or cloned rights holder | Trust assumption violated. Signatures may reveal a fork after the fact. | Disable scarce offline rights for this class of device. Require a suitable trusted authority or online agreement. |
+
+### 4.1.1 Native/browser recovery qualification
+
+Select a pinned SQLite version and OPFS VFS, control profile and worker lifecycle explicitly, and record independent durable-copy count at acknowledgment. Use an isolated synthetic browser origin for destructive tests. Arm A restarts the worker with storage intact after committing a one-right sale and losing its reply: recover the original receipt and zero available rights. Arm B destroys only the isolated origin after commit but before external sync, then starts a fresh instance. A fresh database cannot know the previous effects; if a prior token/grant is presented, report unavailable recovery and refuse regrant/spend absent authoritative reconciliation. The device cannot safely self-enroll as a replacement authority. Browser persistent-storage permission is not a replica. A wholly restored or cloned offline profile can be indistinguishable from its old state without nonforking hardware or independent verification. Do not claim physical-loss recovery, rollback detection or Byzantine double-spend safety on that host. See [#28](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/28).
 
 ### 4.2 Optional sovereign deployment
 
@@ -327,6 +394,10 @@ Use these traces as integration fixtures. The scenario IDs are stable across the
 | S6 · Manager failure | R08, R09, R11 | Kill the initiator and decision leader before prepare, after one vote, after all votes and after the decision. Read during recovery. No mixed outcome is visible. On recovery all participants follow one terminal record. |
 | S7 · Old writer returns | R04, R07, R10 | Disconnect a holder with outstanding rights. Attempt reassignment and schema upgrade. Prevent unsafe reuse. Reconcile the valid delayed sale, surrender authority, compact and rejoin. No duplicated rights or receipt loss. |
 | S8 · Joint private query | R12, R13 | First run the ordinary query with no plugin. Enable restrictions, refuse PRIVATE_LOCAL input, then authorize eligible projections. Expire a room before admission and again after decision. The first attempt requires fresh authorization. The second resolves by receipt with no room restart. |
+| S9 · Cross-peer retry | R14 | A commits T, reply lost; B is disconnected with its own rights. Repeat T simultaneously and with altered target/arguments. Only home may decide; no second debit. Reconnect/lookup returns original receipt. [#29](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/29) |
+| S10 · Origin loss and restore | R15 | One-right browser fixture: intact worker restart returns original receipt. Separately erase isolated synthetic origin before sync and reopen; mark unknown/unavailable, no regrant or stale-backup writes. [#28](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/28) |
+| S11 · External effects | R16 | Fault-inject before commit, after commit and after fake receiver accepts before acknowledgment. Durable effect ID deduplicates qualified receiver; non-idempotent ambiguous delivery halts; commit untouched. [#26](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/26) |
+| S12 · Fenced actor migration | R17 | Crash at every migration phase; attempt stale route and old writer; verify no overlapping authority, old decisions/dedup retained and delayed valid effects apply once. [#27](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/27) |
 
 ### Verification sequence
 
@@ -338,7 +409,7 @@ flowchart LR
     Network --> Review[Release evidence]
 ```
 
-Model check conservation, monotone decisions, single-use transfers, causal closure and nonoverlapping ownership. Model network delay, duplicate delivery and restart independently. Test liveness only with eventual connectivity, available authorities and surviving storage. For serializable cases, capture invocation, response, predicate results and writes, then check for an admissible serial ordering. For convergence, compare normalized authorized projections and grants after delivery drains. A matching final checksum cannot reveal a transient fractured read, so assert invariants at every transition.
+Model check conservation, monotone decisions, single-use transfers, causal closure, cross-peer request-home uniqueness and nonoverlapping ownership. Test external delivery against an independent receiver ledger; distinguish unknown from a definitive refusal. For storage-loss tests, assert absence of new authority rather than impossible recovery of destroyed sole-copy evidence. Model network delay, duplicate delivery and restart independently. Test liveness only with eventual connectivity, available authorities and surviving storage. For serializable cases, capture invocation, response, predicate results and writes, then check for an admissible serial ordering. For convergence, compare normalized authorized projections and grants after delivery drains. A matching final checksum cannot reveal a transient fractured read, so assert invariants at every transition.
 
 Collect admission reason, request outcome, commit latency, durable copy scope, pending dependency count, oldest prepare, grant utilization and bytes per synchronized transaction. Keep sensitive identifiers out of public metrics. Attach seeds, dependency versions, host configuration, observed failures and benchmark distributions to each release review.
 

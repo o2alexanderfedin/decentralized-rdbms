@@ -41,7 +41,9 @@ A convergent read can be stale. A client may request a minimum causal frontier, 
 
 ```mermaid
 flowchart TD
-    Q[Submit command with stable request ID] --> K{Known request?}
+    Q[Submit stable home-bound request token] --> H{Verified home authority or receipt?}
+    H -->|No| U[Report unknown or defer without effects]
+    H -->|Yes| K{Known request?}
     K -->|Yes| L[Return stored outcome or resolve pending decision]
     K -->|No| P{Policy permits execution?}
     P -->|No| X[Reject before commit]
@@ -52,7 +54,7 @@ flowchart TD
     W -->|Yes| V[Validate with participating actors]
     V -->|Agreed| C
     V -->|Definitive refusal| X
-    V -->|Lost reply| U[Report unknown and look up same ID]
+    V -->|Lost reply| U
     C --> R[Return final receipt]
     C --> S[Replicate authorized effects]
     C -.-> E[Dispatch committed external intent if enabled]

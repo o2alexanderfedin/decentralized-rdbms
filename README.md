@@ -1,4 +1,4 @@
-# Decentralized RDBMS
+# <img src="docs/assets/slicesql-logo.svg" alt="SliceSQL — Decentralized RDBMS" width="480">
 
 Design and implementation backlog for a peer-to-peer relational database in Rust. The database engine is in the design phase.
 

@@ -1,0 +1,260 @@
+{
+  "initial": {
+    "applied": [
+      0,
+      0
+    ],
+    "frontier": 0,
+    "inbox": [
+      0,
+      0
+    ],
+    "linked": true,
+    "log": [],
+    "orders": [
+      0,
+      0
+    ],
+    "phase": 0,
+    "receipts": [
+      0,
+      0
+    ],
+    "rights": [
+      2,
+      1
+    ],
+    "staged": 0,
+    "up": 3
+  },
+  "profile": {
+    "migration": false,
+    "mutant": "double_credit",
+    "name": "double_credit",
+    "payloads": [
+      0
+    ],
+    "requests": [
+      0,
+      1
+    ],
+    "transfers": 1
+  },
+  "steps": [
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "transfer",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "sent"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "transfer",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": -1,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 0,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "deliver",
+        "payload": 0,
+        "peer": 1,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "staged"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          1
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "transfer",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": -1,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 0,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "apply",
+        "payload": 0,
+        "peer": 1,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "applied"
+      },
+      "state": {
+        "applied": [
+          1,
+          1
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "transfer",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": -1,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 0,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          1,
+          2
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "deliver",
+        "payload": 0,
+        "peer": 1,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "duplicate"
+      },
+      "state": {
+        "applied": [
+          1,
+          1
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "transfer",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": -1,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 0,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          1,
+          3
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": [
+        "conservation",
+        "materialized-rights"
+      ]
+    }
+  ]
+}

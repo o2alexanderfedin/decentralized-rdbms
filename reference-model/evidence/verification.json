@@ -1,0 +1,506 @@
+{
+  "bounds": {
+    "initial_rights": [
+      2,
+      1
+    ],
+    "migration": "home-A A to B, once",
+    "peers": 2,
+    "request_tokens": 2,
+    "retry_fault_bound": "unbounded no-op cycles collapsed by exact state equality"
+  },
+  "negative": {
+    "double_credit": {
+      "counterexample_length": 4,
+      "detected": true,
+      "discovered_states": 239,
+      "expected": "conservation",
+      "failure": [
+        "conservation",
+        "materialized-rights"
+      ],
+      "transitions": 1044
+    },
+    "forget_migrated_history": {
+      "counterexample_length": 8,
+      "detected": true,
+      "discovered_states": 2257,
+      "expected": "duplicate-decision",
+      "failure": [
+        "duplicate-decision"
+      ],
+      "transitions": 14066
+    },
+    "fractured_commit": {
+      "counterexample_length": 1,
+      "detected": true,
+      "discovered_states": 3,
+      "expected": "fractured-visibility",
+      "failure": [
+        "fractured-visibility",
+        "invalid-receipt"
+      ],
+      "transitions": 3
+    },
+    "premature_activation": {
+      "counterexample_length": 5,
+      "detected": true,
+      "discovered_states": 446,
+      "expected": "incomplete-handoff",
+      "failure": [
+        "incomplete-handoff"
+      ],
+      "transitions": 1961
+    },
+    "receiver_is_home": {
+      "counterexample_length": 1,
+      "detected": true,
+      "discovered_states": 4,
+      "expected": "unauthorized-new-decision",
+      "failure": [
+        "unauthorized-new-decision"
+      ],
+      "transitions": 5
+    },
+    "retract_receipt": {
+      "counterexample_length": 3,
+      "detected": true,
+      "discovered_states": 57,
+      "expected": "retracted-decision",
+      "failure": [
+        "fractured-visibility",
+        "retracted-decision"
+      ],
+      "transitions": 187
+    },
+    "skip_dependencies": {
+      "counterexample_length": 4,
+      "detected": true,
+      "discovered_states": 168,
+      "expected": "causal-closure",
+      "failure": [
+        "causal-closure"
+      ],
+      "transitions": 709
+    },
+    "stale_epoch": {
+      "counterexample_length": 3,
+      "detected": true,
+      "discovered_states": 119,
+      "expected": "unauthorized-new-decision",
+      "failure": [
+        "unauthorized-new-decision"
+      ],
+      "transitions": 381
+    },
+    "timeout_activation": {
+      "counterexample_length": 2,
+      "detected": true,
+      "discovered_states": 36,
+      "expected": "overlapping-authority",
+      "failure": [
+        "overlapping-authority"
+      ],
+      "transitions": 89
+    }
+  },
+  "passed": true,
+  "positive": {
+    "combined": {
+      "actions": {
+        "activate": 13052,
+        "apply": 19856,
+        "crash": 56112,
+        "deliver": 29700,
+        "fence": 5192,
+        "handoff": 1965,
+        "heal": 28056,
+        "lookup": 112224,
+        "partition": 28056,
+        "restart": 56112,
+        "stage": 430,
+        "submit": 168336,
+        "transfer": 56112
+      },
+      "config": {
+        "migration": true,
+        "mutant": "",
+        "name": "combined",
+        "payloads": [
+          0
+        ],
+        "requests": [
+          0,
+          1
+        ],
+        "transfers": 1
+      },
+      "drained_cuts": 7014,
+      "maximum_shortest_path": 19,
+      "outcomes": {
+        "applied": 15168,
+        "candidate-staged": 430,
+        "certificate-durable": 1965,
+        "committed": 174156,
+        "crashed": 56112,
+        "deferred": 63444,
+        "duplicate": 19772,
+        "heal": 28056,
+        "old-fenced": 5192,
+        "partition": 28056,
+        "restarted": 56112,
+        "sent": 1428,
+        "staged": 9928,
+        "successor-active": 2836,
+        "unavailable": 10216,
+        "unknown": 97644,
+        "waiting-parents": 4688
+      },
+      "phases": {
+        "0": 3440,
+        "1": 10384,
+        "2": 15720,
+        "3": 15720,
+        "4": 10848
+      },
+      "states": 56112,
+      "stutters": 371480,
+      "transitions": 575203
+    },
+    "core": {
+      "actions": {
+        "apply": 1384,
+        "crash": 3440,
+        "deliver": 1648,
+        "heal": 1720,
+        "lookup": 6880,
+        "partition": 1720,
+        "restart": 3440,
+        "submit": 6880,
+        "transfer": 3440
+      },
+      "config": {
+        "migration": false,
+        "mutant": "",
+        "name": "core",
+        "payloads": [
+          0
+        ],
+        "requests": [
+          0,
+          1
+        ],
+        "transfers": 1
+      },
+      "drained_cuts": 430,
+      "maximum_shortest_path": 12,
+      "outcomes": {
+        "applied": 1072,
+        "committed": 7768,
+        "crashed": 3440,
+        "deferred": 3868,
+        "duplicate": 956,
+        "heal": 1720,
+        "partition": 1720,
+        "restarted": 3440,
+        "sent": 140,
+        "staged": 692,
+        "unknown": 5424,
+        "waiting-parents": 312
+      },
+      "phases": {
+        "0": 3440
+      },
+      "states": 3440,
+      "stutters": 18318,
+      "transitions": 30552
+    },
+    "migration": {
+      "actions": {
+        "activate": 1064,
+        "apply": 1156,
+        "crash": 4512,
+        "deliver": 1498,
+        "fence": 468,
+        "handoff": 149,
+        "heal": 2256,
+        "lookup": 4512,
+        "partition": 2256,
+        "restart": 4512,
+        "stage": 48,
+        "submit": 9024,
+        "transfer": 4512
+      },
+      "config": {
+        "migration": true,
+        "mutant": "",
+        "name": "migration",
+        "payloads": [
+          0
+        ],
+        "requests": [
+          0
+        ],
+        "transfers": 1
+      },
+      "drained_cuts": 564,
+      "maximum_shortest_path": 13,
+      "outcomes": {
+        "applied": 956,
+        "candidate-staged": 48,
+        "certificate-durable": 149,
+        "committed": 8520,
+        "crashed": 4512,
+        "deferred": 4348,
+        "duplicate": 920,
+        "heal": 2256,
+        "old-fenced": 468,
+        "partition": 2256,
+        "restarted": 4512,
+        "sent": 236,
+        "staged": 578,
+        "successor-active": 220,
+        "unavailable": 844,
+        "unknown": 4944,
+        "waiting-parents": 200
+      },
+      "phases": {
+        "0": 384,
+        "1": 936,
+        "2": 1192,
+        "3": 1192,
+        "4": 808
+      },
+      "states": 4512,
+      "stutters": 19949,
+      "transitions": 35967
+    },
+    "migration-payloads": {
+      "actions": {
+        "activate": 2760,
+        "apply": 3156,
+        "crash": 12056,
+        "deliver": 4218,
+        "fence": 1232,
+        "handoff": 382,
+        "heal": 6028,
+        "lookup": 36168,
+        "partition": 6028,
+        "restart": 12056,
+        "stage": 123,
+        "submit": 72336,
+        "transfer": 12056
+      },
+      "config": {
+        "migration": true,
+        "mutant": "",
+        "name": "migration-payloads",
+        "payloads": [
+          0,
+          1,
+          2
+        ],
+        "requests": [
+          0
+        ],
+        "transfers": 1
+      },
+      "drained_cuts": 1507,
+      "maximum_shortest_path": 16,
+      "outcomes": {
+        "applied": 2636,
+        "candidate-staged": 123,
+        "certificate-durable": 382,
+        "committed": 14080,
+        "crashed": 12056,
+        "deferred": 11896,
+        "digest-mismatch": 46192,
+        "duplicate": 2640,
+        "heal": 6028,
+        "old-fenced": 1232,
+        "partition": 6028,
+        "rejected": 8852,
+        "restarted": 12056,
+        "sent": 560,
+        "staged": 1578,
+        "successor-active": 536,
+        "unavailable": 2224,
+        "unknown": 38980,
+        "waiting-parents": 520
+      },
+      "phases": {
+        "0": 984,
+        "1": 2464,
+        "2": 3056,
+        "3": 3056,
+        "4": 2496
+      },
+      "states": 12056,
+      "stutters": 125785,
+      "transitions": 168599
+    },
+    "multiright": {
+      "actions": {
+        "apply": 6648,
+        "crash": 16072,
+        "deliver": 9070,
+        "heal": 8036,
+        "lookup": 64288,
+        "partition": 8036,
+        "restart": 16072,
+        "submit": 64288,
+        "transfer": 16072
+      },
+      "config": {
+        "migration": false,
+        "mutant": "",
+        "name": "multiright",
+        "payloads": [
+          0,
+          1
+        ],
+        "requests": [
+          0,
+          1
+        ],
+        "transfers": 1
+      },
+      "drained_cuts": 2009,
+      "maximum_shortest_path": 15,
+      "outcomes": {
+        "applied": 5104,
+        "committed": 28220,
+        "crashed": 16072,
+        "deferred": 21728,
+        "digest-mismatch": 38632,
+        "duplicate": 5746,
+        "heal": 8036,
+        "partition": 8036,
+        "restarted": 16072,
+        "sent": 464,
+        "staged": 3324,
+        "unknown": 55604,
+        "waiting-parents": 1544
+      },
+      "phases": {
+        "0": 16072
+      },
+      "states": 16072,
+      "stutters": 151296,
+      "transitions": 208582
+    },
+    "payloads": {
+      "actions": {
+        "apply": 288,
+        "crash": 984,
+        "deliver": 314,
+        "heal": 492,
+        "lookup": 2952,
+        "partition": 492,
+        "restart": 984,
+        "submit": 2952,
+        "transfer": 984
+      },
+      "config": {
+        "migration": false,
+        "mutant": "",
+        "name": "payloads",
+        "payloads": [
+          0,
+          1,
+          2
+        ],
+        "requests": [
+          0
+        ],
+        "transfers": 1
+      },
+      "drained_cuts": 123,
+      "maximum_shortest_path": 9,
+      "outcomes": {
+        "applied": 248,
+        "committed": 796,
+        "crashed": 984,
+        "deferred": 956,
+        "digest-mismatch": 2512,
+        "duplicate": 170,
+        "heal": 492,
+        "partition": 492,
+        "rejected": 476,
+        "restarted": 984,
+        "sent": 68,
+        "staged": 144,
+        "unknown": 2080,
+        "waiting-parents": 40
+      },
+      "phases": {
+        "0": 984
+      },
+      "states": 984,
+      "stutters": 7018,
+      "transitions": 10442
+    },
+    "transfer-chain": {
+      "actions": {
+        "apply": 1012,
+        "crash": 2480,
+        "deliver": 1174,
+        "heal": 1240,
+        "lookup": 2480,
+        "partition": 1240,
+        "restart": 2480,
+        "submit": 2480,
+        "transfer": 2480
+      },
+      "config": {
+        "migration": false,
+        "mutant": "",
+        "name": "transfer-chain",
+        "payloads": [
+          0
+        ],
+        "requests": [
+          0
+        ],
+        "transfers": 2
+      },
+      "drained_cuts": 310,
+      "maximum_shortest_path": 12,
+      "outcomes": {
+        "applied": 756,
+        "committed": 2956,
+        "crashed": 2480,
+        "deferred": 2348,
+        "duplicate": 668,
+        "heal": 1240,
+        "partition": 1240,
+        "restarted": 2480,
+        "sent": 220,
+        "staged": 506,
+        "unknown": 1916,
+        "waiting-parents": 256
+      },
+      "phases": {
+        "0": 2480
+      },
+      "states": 2480,
+      "stutters": 8245,
+      "transitions": 17066
+    }
+  },
+  "s9": {
+    "correct_rights": [
+      1,
+      1
+    ],
+    "correct_sales": 1,
+    "negative_conservation_violated": false,
+    "negative_rights": [
+      1,
+      0
+    ],
+    "negative_sales": 2,
+    "negative_unique_request_keys": 1
+  },
+  "schema": 1
+}

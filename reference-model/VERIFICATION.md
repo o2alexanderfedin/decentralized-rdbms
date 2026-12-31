@@ -1,6 +1,6 @@
 # Reference-model verification report — issues #2 and #29
 
-**Status:** bounded model checked, draft for review · 2026-12-31
+**Status:** bounded model checked; reproducible reference evidence, not production qualification · 2026-12-31
 
 **Architecture baseline:** main commit `243503492e7ef4cd732fda5d87681cb000000ebd`, PRD and 4+1 architecture draft 0.2. This model implements the reference-model portion of R03–R05, R14, R17; S1–S3, S5, S9 and the order-home part of S12. It is independent of the future production counter.
 
@@ -106,5 +106,5 @@ Executed on Linux x86_64, Python 3.12.16, standard library only. Run `sh referen
 
 - [Issue #2](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/2)
 - [Issue #29](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/29)
-- [Architecture draft 0.2](../docs/Decentralized-RDBMS-Architecture.md)
-- [PRD draft 0.2](../docs/Decentralized-RDBMS-PRD.md)
+- [Architecture baseline draft 0.2 (pinned)](https://github.com/o2alexanderfedin/decentralized-rdbms/blob/243503492e7ef4cd732fda5d87681cb000000ebd/docs/Decentralized-RDBMS-Architecture.md) · [Current architecture](../docs/Decentralized-RDBMS-Architecture.md)
+- [PRD baseline draft 0.2 (pinned)](https://github.com/o2alexanderfedin/decentralized-rdbms/blob/243503492e7ef4cd732fda5d87681cb000000ebd/docs/Decentralized-RDBMS-PRD.md) · [Current PRD](../docs/Decentralized-RDBMS-PRD.md)

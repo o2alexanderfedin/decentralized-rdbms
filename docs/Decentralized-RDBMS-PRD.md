@@ -1,7 +1,7 @@
 # Decentralized relational database
 ## Product requirements document
 
-**Draft 0.2 · 30 December 2026 · Proposed release criteria**
+**Draft 0.3 · 31 December 2026 · Proposed release criteria with bounded model evidence**
 
 For product, engineering and QA. The companion [technical architecture](Decentralized-RDBMS-Architecture.md) maps each requirement to a 4+1 scenario. The name is descriptive. No product name, delivery date or benchmark result is implied.
 
@@ -33,7 +33,9 @@ A convergent read can be stale. A client may request a minimum causal frontier, 
 
 **Finality** means reconciliation cannot invalidate an acknowledged business decision. A later authorized return may change stock. The original sale remains a valid sale. **Durability** identifies how many independent copies must survive before success. A local-only receipt cannot survive permanent loss of its sole copy. **Convergence** requires surviving records, compatible rules and eventual delivery among authorized replicas with matching subscriptions.
 
-**Request identity and recovery.** The application persists the full request token before sending it. A stable home authority is bound at issuance, not chosen by the receiving node or changed on retry. A peer with no verified decision or authority must defer or report unknown, even if it has enough rights for an independent sale. A different request token is a different logical operation; application-level business keys need their own invariants.
+**Request identity and recovery.** The application persists the full request token before sending it. A stable home authority is bound at issuance, not chosen by the receiving node or changed on retry. A peer with no verified decision or authority must defer or report unknown, even if it has enough rights for an independent sale. A different request token is a different logical operation; application-level business keys need their own invariants. At first valid admission, the home durably binds the canonical target and argument digest, even if the admissible command is deferred for lack of rights. Deferral consumes no rights and is not a terminal decision; an altered payload under the same token cannot replace the binding.
+
+**Composition of guarantees.** Idempotency and causal CRDT-style reconciliation apply an authorized immutable effect once and converge equal histories. Escrow prevents overspending. Neither alone prevents two peers with spare rights from making independent irrevocable decisions for the same request. Stable request-home authority prevents that conflict before reconciliation; safe handoff preserves the same token and receipt history. A request-key or last-writer-wins merge must not conceal already committed duplicate business effects.
 
 **External effects.** A committed receipt establishes a database decision, not completion of an external API call. External-effect delivery is a separate opt-in P1 workflow with a durable effect intent, stable idempotency key and observable delivery status. Arbitrary third-party APIs do not inherit exactly-once guarantees. If an ambiguous delivery cannot be safely resolved, stop automatic retries and expose reconciliation rather than invalidating the database decision.
 
@@ -128,11 +130,16 @@ A transfer retry, a duplicate order message or repeated synchronization must lea
 
 ## 6. Qualification and measurement
 
-These are proposed test gates. No implementation performance has been measured.
+These are release gates, not claims of production qualification. No implementation performance has been measured.
+
+**Bounded model evidence (31 December 2026).** The [independent executable model and report](../reference-model/VERIFICATION.md) ([#2](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/2), [#29](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/29), [PR #31](https://github.com/o2alexanderfedin/decentralized-rdbms/pull/31)) exhausts seven documented finite two-peer profiles with three total rights: 95,656 reachable states, 1,046,411 checked transitions, 11,957 constructive repair cuts, no positive-model safety violations, nine detected negative controls and 14 passing directed tests. `sh reference-model/check.sh` reproduces the report's machine-readable evidence and tests. Counts sum across profiles; this is not an exhaustive Cartesian product of all bounds or an unbounded proof.
+
+This satisfies the **bounded reference-model portion** of the safety gate and provides model-level convergence, S9 retry and order-home handoff evidence. The retry counterexample specifically shows two committed sales under one request key while rights conservation still holds. Production Rust/SQL durability, authenticated issuance and routing, native/browser S9/S10 fixtures, holder/quorum handoff, larger seeded simulations and every other applicable release gate remain required.
 
 | Gate | Test method | Passing criterion |
 |---|---|---|
-| Safety | Exhaustively explore a bounded two-peer, three-right model. Run 10,000 seeded schedules across 3–5 peers with partitions, restarts, transfers and retries. | Zero negative rights, duplicate effects, fractured transactions or retracted receipts at any observed step. Record seeds and explored state counts. |
+| Safety · bounded reference model | Exhaustively explore the specified finite two-peer, three-right profiles. | Zero negative rights, duplicate effects, fractured transactions or retracted receipts at any observed step. Record explored state and edge counts; detect deliberate negative controls. Bounded evidence above. |
+| Safety · larger simulation | Run 10,000 seeded schedules across 3–5 peers with partitions, restarts, transfers and retries. | Same safety criteria; record seeds and observed state/transition counts. Pending. |
 | Convergence | Stop writes, restore delivery and drain every queue. Compare normalized business state, outstanding grants and receipt sets for identical subscriptions. | Exact agreement for every test schedule. No unexplained pending dependencies. |
 | Retry and recovery | Run S9 and S10 in native and isolated browser fixtures; test stale backup and unavailable authority. | Zero duplicate effects, no false rejected receipt or reused uncertain grant; distinguish same-store recovery from physical loss. |
 | External delivery (P1) | Inject failures on both sides of a fake receiver around the durable delivery intent and acknowledgment. | No dispatch before commit; one logical effect for qualified idempotent receiver, explicitly unresolved non-idempotent delivery. |

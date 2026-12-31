@@ -1,9 +1,9 @@
 # Decentralized relational database
 ## Technical architecture · Kruchten 4+1
 
-**Draft 0.2 · 30 December 2026 · Proposed design**
+**Draft 0.3 · 31 December 2026 · Proposed design with bounded model evidence**
 
-Companion to the [product requirements](Decentralized-RDBMS-PRD.md). The diagrams describe logical responsibilities and proposed message flows. The protocols require modeling, implementation and fault testing before their guarantees can be claimed.
+Companion to the [product requirements](Decentralized-RDBMS-PRD.md). The diagrams describe logical responsibilities and proposed message flows. The protocols require implementation and fault testing before their production guarantees can be claimed. The [independent bounded reference model](../reference-model/VERIFICATION.md) supplies limited design evidence, not a production correctness proof.
 
 | View | Primary reader | Question |
 |---|---|---|
@@ -76,6 +76,8 @@ Each invariant has a named conflict domain. A customer actor may own its orders 
 7. **Request-home uniqueness.** Only the stable home authority (or its safely transferred successor) may create a terminal decision for a request token. Replicas may return verified receipts without reexecuting. Binding a different home creates a different identity; separate business-key uniqueness is an application invariant.
 8. **External-effect separation.** A committed external intent can be delivered, pending or unresolved independently of database finality. Never interpret a failed reply as proof of no effect.
 
+These invariants are independent. In the bounded negative S9 trace, A and B each spend a valid local right for the same logical request, so conservation remains true while request-home uniqueness and finality fail. Deduplicating the order by request key during merge would hide, not undo, the second decision. Use an idempotent union of immutable authorized records for reconciliation, escrow for scarce-resource admission and stable home authority for exactly one terminal decision. Do not use last-writer-wins to resolve independently committed decisions.
+
 A convergent operation needs an argument that all admissible concurrent effects preserve the invariant **and the outcome returned to the caller**. Invariant confluence alone does not prove serializability or preserve arbitrary return values. For instance, a receipt may promise five units sold. It cannot promise the latest global stock count while offline.
 
 Classify the complete transaction, including triggers, secondary indexes and foreign keys. A serializable operation touching outstanding offline rights must honor the full outstanding allocation, or freeze and reconcile those grants before proceeding. A quorum cannot revoke outstanding offline authority by changing a generation number. Configure unsupported combinations to fail closed.
@@ -108,7 +110,7 @@ sequenceDiagram
     P-->>A: Acknowledge durable frontier
 ```
 
-If validation fails, discard the uncommitted work. A deferred command reserves no rights and can be retried against new evidence. A definitive rejection closes that request. If the reply disappears after a possible commit, return UNKNOWN until the original authority resolves it. A lost client connection cannot trigger a second sale at another disconnected writer. The request token carries an authenticated stable home-domain designation bound at issuance (database, principal, home domain, opaque operation ID); persist the token before submission. P0 static assignments define accepted home mappings. The home binds canonical target and arguments and records terminal outcomes once. Never derive a new home from a retry's receiving node or changed payload; reject unverified homes and use an explicit exclusive reservation protocol if a future dynamic issuance mode is added. A non-home peer may forward, return a verified receipt, or report deferred/unknown; absence of a local row is not proof of rejection. Preserve receipt/digest evidence through authority migration and compaction. A different token is a different request, not automatically deduplicated by business intent.
+If validation fails, discard the uncommitted work. A deferred command reserves no rights and can be retried against new evidence. A definitive rejection closes that request. If the reply disappears after a possible commit, return UNKNOWN until the original authority resolves it. A lost client connection cannot trigger a second sale at another disconnected writer. The request token carries an authenticated stable home-domain designation bound at issuance (database, principal, home domain, opaque operation ID); persist the token before submission. P0 static assignments define accepted home mappings. At first valid admission, the active home durably binds the canonical target and argument digest, including when the request is deferred for lack of rights. This binding is nonterminal and consumes no rights; a later changed digest is refused without altering the original binding or decision. The home records terminal outcomes once. Never derive a new home from a retry's receiving node or changed payload; reject unverified homes and use an explicit exclusive reservation protocol if a future dynamic issuance mode is added. A non-home peer may forward, return a verified receipt, or report deferred/unknown; absence of a local row is not proof of rejection. Preserve receipt/digest evidence through authority migration and compaction. A different token is a different request, not automatically deduplicated by business intent.
 
 ```mermaid
 sequenceDiagram
@@ -235,6 +237,8 @@ sequenceDiagram
     R->>N: Retry existing token T
     N-->>R: Existing receipt, no reexecution
 ```
+
+The bounded model distinguishes the order-home domain from the escrow-holder domain. Moving a request home does not automatically relocate or recreate a stock grant held by a different actor: spending power moves only through explicit authorized transfer/reconciliation. The modeled surrender path persists a nonauthoritative staged checkpoint, fences the old home at its final frontier, transfers durable final-frontier evidence and activates the new epoch only once its full causal history and request bindings/receipts are installed. An incomplete handoff blocks progress; the logical home and receipt identities remain unchanged. This is a model of single-writer surrender, not a proof of quorum reconfiguration or physical grant-holder migration.
 
 The transition must never grant overlapping write authority. If evidence is incomplete, progress stops; valid old committed effects remain interpretable and replay exactly once. Epoch fencing blocks *new* stale writes but cannot revoke an outstanding offline grant. S12 qualifies all failure phases.
 
@@ -410,6 +414,20 @@ flowchart LR
 ```
 
 Model check conservation, monotone decisions, single-use transfers, causal closure, cross-peer request-home uniqueness and nonoverlapping ownership. Test external delivery against an independent receiver ledger; distinguish unknown from a definitive refusal. For storage-loss tests, assert absence of new authority rather than impossible recovery of destroyed sole-copy evidence. Model network delay, duplicate delivery and restart independently. Test liveness only with eventual connectivity, available authorities and surviving storage. For serializable cases, capture invocation, response, predicate results and writes, then check for an admissible serial ordering. For convergence, compare normalized authorized projections and grants after delivery drains. A matching final checksum cannot reveal a transient fractured read, so assert invariants at every transition.
+
+**Current executable-model evidence.** [Verification report](../reference-model/VERIFICATION.md) · [machine-readable results](../reference-model/evidence/verification.json) · [PR #31](https://github.com/o2alexanderfedin/decentralized-rdbms/pull/31).
+
+| Evidence | Result |
+|---|---:|
+| Exhausted finite profiles (two peers, three rights) | 7 |
+| Reachable states across profiles | 95,656 |
+| Checked transitions | 1,046,411 |
+| Constructive repair cuts | 11,957 |
+| Correct-model safety violations | 0 |
+| Detected negative controls | 9 / 9 |
+| Directed regression tests | 14 / 14 |
+
+The reference model independently checks conservation, atomic visibility, monotone receipts, causal closure, stable request-home uniqueness and fenced surrender on each edge. The S9 traces show why idempotent replication and conserved escrow do not establish request finality without exclusive home admission. The repair oracle is conditional on recovery and eventual delivery; it is not a proof of progress under permanent partition. A larger all-combinations graph was not completed. This evidence is restricted to the seven documented profiles and the tested single-writer home migration. Production storage, cryptography, native/browser faults, sole-copy loss, holder/quorum migration, external effects, arbitrary distributed SQL and the 10,000 seeded multi-peer schedules still require qualification. Reproduce locally with `sh reference-model/check.sh`.
 
 Collect admission reason, request outcome, commit latency, durable copy scope, pending dependency count, oldest prepare, grant utilization and bytes per synchronized transaction. Keep sensitive identifiers out of public metrics. Attach seeds, dependency versions, host configuration, observed failures and benchmark distributions to each release review.
 

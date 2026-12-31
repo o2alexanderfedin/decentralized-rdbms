@@ -1,0 +1,312 @@
+{
+  "initial": {
+    "applied": [
+      0,
+      0
+    ],
+    "frontier": 0,
+    "inbox": [
+      0,
+      0
+    ],
+    "linked": true,
+    "log": [],
+    "orders": [
+      0,
+      0
+    ],
+    "phase": 0,
+    "receipts": [
+      0,
+      0
+    ],
+    "rights": [
+      2,
+      1
+    ],
+    "staged": 0,
+    "up": 3
+  },
+  "profile": {
+    "migration": true,
+    "mutant": "premature_activation",
+    "name": "premature_activation",
+    "payloads": [
+      0
+    ],
+    "requests": [
+      0
+    ],
+    "transfers": 1
+  },
+  "steps": [
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "submit",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "client_observation": "committed",
+      "result": {
+        "receipt": 0,
+        "status": "committed"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "sale",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": 0,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          1,
+          0
+        ],
+        "phase": 0,
+        "receipts": [
+          1,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "stage",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "candidate-staged"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "sale",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": 0,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          1,
+          0
+        ],
+        "phase": 1,
+        "receipts": [
+          1,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 1,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "fence",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "old-fenced"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 1,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "sale",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": 0,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          1,
+          0
+        ],
+        "phase": 2,
+        "receipts": [
+          1,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 1,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "handoff",
+        "payload": 0,
+        "peer": 1,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "certificate-durable"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 1,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "sale",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": 0,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          1,
+          0
+        ],
+        "phase": 3,
+        "receipts": [
+          1,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 1,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "activate",
+        "payload": 0,
+        "peer": 1,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "successor-active"
+      },
+      "state": {
+        "applied": [
+          1,
+          0
+        ],
+        "frontier": 1,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [
+          {
+            "epoch": 0,
+            "kind": "sale",
+            "origin": 0,
+            "parents": 0,
+            "payload": 0,
+            "request": 0,
+            "sequence": 1
+          }
+        ],
+        "orders": [
+          1,
+          0
+        ],
+        "phase": 4,
+        "receipts": [
+          1,
+          0
+        ],
+        "rights": [
+          1,
+          1
+        ],
+        "staged": 1,
+        "up": 3
+      },
+      "violations": [
+        "incomplete-handoff"
+      ]
+    }
+  ]
+}

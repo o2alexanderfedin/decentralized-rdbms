@@ -4,6 +4,10 @@ Design and implementation backlog for a peer-to-peer relational database in Rust
 
 [Product requirements](docs/Decentralized-RDBMS-PRD.md) · [4+1 architecture and scenarios](docs/Decentralized-RDBMS-Architecture.md) · [Implementation backlog](https://github.com/o2alexanderfedin/decentralized-rdbms/issues)
 
+## Executable verification
+
+[Independent reference model and reproducible verification report](reference-model/README.md) for escrow rights, stable-home retries, causal replay and fenced handoff.
+
 ## What can commit offline?
 
 A disconnected shop can sell stock covered by its local grant. The sale, inventory change, receipt and outgoing record commit together. Once the grant is exhausted, another sale must wait for more rights. Reconnection delivers committed sales without revoking receipts.

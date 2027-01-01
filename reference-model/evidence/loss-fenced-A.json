@@ -1,0 +1,305 @@
+{
+  "initial": {
+    "applied": [
+      0,
+      0
+    ],
+    "frontier": 0,
+    "inbox": [
+      0,
+      0
+    ],
+    "linked": true,
+    "log": [],
+    "orders": [
+      0,
+      0
+    ],
+    "phase": 0,
+    "receipts": [
+      0,
+      0
+    ],
+    "rights": [
+      2,
+      1
+    ],
+    "staged": 0,
+    "up": 3
+  },
+  "profile": {
+    "migration": true,
+    "mutant": "",
+    "name": "combined",
+    "payloads": [
+      0
+    ],
+    "requests": [
+      0,
+      1
+    ],
+    "transfers": 1
+  },
+  "steps": [
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "stage",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "candidate-staged"
+      },
+      "state": {
+        "applied": [
+          0,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 1,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          2,
+          1
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "fence",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "old-fenced"
+      },
+      "state": {
+        "applied": [
+          0,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 2,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          2,
+          1
+        ],
+        "staged": 0,
+        "up": 3
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "crash",
+        "payload": 0,
+        "peer": 1,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "crashed"
+      },
+      "state": {
+        "applied": [
+          0,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": true,
+        "log": [],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 2,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          2,
+          1
+        ],
+        "staged": 0,
+        "up": 1
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "partition",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "result": {
+        "receipt": -1,
+        "status": "partition"
+      },
+      "state": {
+        "applied": [
+          0,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": false,
+        "log": [],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 2,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          2,
+          1
+        ],
+        "staged": 0,
+        "up": 1
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "submit",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "client_observation": "unknown",
+      "result": {
+        "receipt": -1,
+        "status": "unknown"
+      },
+      "state": {
+        "applied": [
+          0,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": false,
+        "log": [],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 2,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          2,
+          1
+        ],
+        "staged": 0,
+        "up": 1
+      },
+      "violations": []
+    },
+    {
+      "action": {
+        "epoch": 0,
+        "index": 0,
+        "kind": "submit",
+        "payload": 0,
+        "peer": 0,
+        "request": 0
+      },
+      "client_observation": "unknown",
+      "result": {
+        "receipt": -1,
+        "status": "unknown"
+      },
+      "state": {
+        "applied": [
+          0,
+          0
+        ],
+        "frontier": 0,
+        "inbox": [
+          0,
+          0
+        ],
+        "linked": false,
+        "log": [],
+        "orders": [
+          0,
+          0
+        ],
+        "phase": 2,
+        "receipts": [
+          0,
+          0
+        ],
+        "rights": [
+          2,
+          1
+        ],
+        "staged": 0,
+        "up": 1
+      },
+      "violations": []
+    }
+  ]
+}

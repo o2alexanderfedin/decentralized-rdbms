@@ -6,7 +6,8 @@ from dataclasses import asdict, replace
 import json
 from pathlib import Path
 
-from model import Action, Config, State, actions, bits, edge_violations, step, violations
+from model import PEERS, Action, Config, State, actions, edge_violations, step, violations
+from survivor import LossFailure, Survivor, check_loss, loss_counters
 
 PROFILES = (
     Config("core"),
@@ -112,13 +113,14 @@ def explore(c, limit=0):
     queue = deque([(initial,0)])
     outcomes, action_counts, phases = Counter(), Counter(), Counter()
     checked = set()
+    losses = {peer: loss_counters() for peer in PEERS}
     transitions = stutters = max_depth = 0
     while queue:
         s, depth = queue.popleft()
         phases[s.phase] += 1
         max_depth = max(max_depth,depth)
-        # Fault bits do not affect the eventual repair continuation (all are
-        # restored before repair). Check each distinct durable/network-inbox cut.
+        # All three continuations choose their own availability. Deduplicate
+        # only volatile flags and keep the reached state for exact replay.
         if not c.mutant:
             cut = replace(s,up=3,linked=True)
             if cut not in checked:
@@ -129,6 +131,12 @@ def explore(c, limit=0):
                     drain(s,c,repair)
                     return {"failure": errs, "trace": trace(c,path_to(parents,s)+repair),
                             "failure_kind": "drain"}
+                for lost, peer in enumerate(PEERS):
+                    try:
+                        check_loss(s, c, lost, losses[peer])
+                    except LossFailure as exc:
+                        return {"failure": exc.errors, "failure_kind": "loss-" + peer,
+                                "trace": trace(c, path_to(parents, s) + exc.path)}
         for a in actions(s,c):
             n, out = step(s,a,c)
             transitions += 1
@@ -146,8 +154,10 @@ def explore(c, limit=0):
                 queue.append((n,depth+1))
                 if limit and len(parents) > limit:
                     return {"incomplete":True,"discovered_states":len(parents)}
-    return {"states":len(parents),"transitions":transitions,"stutters":stutters,
+    return {"loss_cases":sum(sum(v["cases_by_phase"].values()) for v in losses.values()),
+            "states":len(parents),"transitions":transitions,"stutters":stutters,
             "maximum_shortest_path":max_depth,"drained_cuts":len(checked),
+            "lost_peer":losses,
             "outcomes":dict(outcomes),"actions":dict(action_counts),"phases":dict(phases)}
 
 
@@ -162,9 +172,62 @@ def s9_actions():
     ]
 
 
+def loss_examples():
+    """Directed cuts and one independent probe per successful trace."""
+    stage = [Action("stage")]
+    fenced = stage + [Action("fence")]
+    certified = fenced + [Action("handoff", 1)]
+    missing = [Action("transfer")] + certified
+    queued = missing + [Action("deliver", 1)]
+    blocked = [Action("submit"), Action("transfer"), Action("deliver", 1, index=1)]
+    successor = Action("submit", 1, epoch=1)
+    yield "phase0", [], 0, successor, "", None
+    yield "phase1", stage, 0, successor, "", None
+    yield "phase2", fenced, 0, successor, "", None
+    yield "phase3-blocked", missing, 0, successor, "", None
+    yield "phase3-assisted", queued, 0, successor, "", None
+    yield "phase3-ready", certified, 0, successor, "", None
+    yield "phase4", certified + [Action("activate", 1)], 0, successor, "", None
+    yield "fenced-A", fenced, 1, Action("submit"), "", None
+    yield "replica", [Action("submit"), Action("deliver", 1)], 0, Action("submit", 1), "", None
+    yield "blocked-credit", blocked, 0, Action("submit", 1, 1), "", None
+    yield "early", missing, 0, None, "premature_activation", "incomplete-handoff"
+    yield "seizure", certified, 0, None, "seize_grant", "materialized-rights"
+    yield "unearned", blocked, 0, None, "skip_dependencies", "causal-closure"
+
+
+def loss_evidence(output):
+    results = {}
+    base = next(c for c in PROFILES if c.name == "combined")
+    for name, prefix, lost, probe, mutant, expected in loss_examples():
+        c = replace(base, mutant=mutant)
+        s = State()
+        for a in prefix:
+            n, out = step(s, a, c)
+            if a not in actions(s, c) or edge_violations(s, a, n, out):
+                raise ValueError(f"invalid loss fixture prefix: {name}, {a}")
+            s = n
+        run = Survivor(c, lost)
+        errors = []
+        try:
+            settled, *_ = run.settle(s)
+            if probe:
+                run.probe(settled, probe)
+        except LossFailure as exc:
+            errors = exc.errors
+        history = trace(c, prefix + run.path)
+        write_json(output / f"loss-{name}.json", history)
+        last = history["steps"][-1]
+        passed = (expected in errors and expected in last["violations"]
+                  if expected else not errors)
+        results[name] = {"lost": PEERS[lost], "phase": s.phase, "expected": expected,
+                         "violations": errors, "passed": passed}
+    return results
+
+
 def run(output,limit,profiles):
     output.mkdir(parents=True,exist_ok=True)
-    report = {"schema":1,"bounds":{"peers":2,"initial_rights":[2,1],
+    report = {"schema":2,"bounds":{"peers":2,"initial_rights":[2,1],
                "request_tokens":2,"migration":"home-A A to B, once",
                "retry_fault_bound":"unbounded no-op cycles collapsed by exact state equality"},
               "positive":{}, "negative":{}}
@@ -176,9 +239,14 @@ def run(output,limit,profiles):
         if "trace" in stats:
             write_json(output/(c.name+"-unexpected.json"),stats.pop("trace"))
         report["positive"][c.name] = {"config":asdict(c),**stats}
-        print(c.name, {k:v for k,v in stats.items() if k not in ("outcomes","actions","phases")},flush=True)
+        print(c.name, {k:v for k,v in stats.items() if k not in ("outcomes","actions","phases","lost_peer")},flush=True)
         ok &= "states" in stats
     if not profiles:
+        report["loss_examples"] = loss_evidence(output)
+        for name, case in report["loss_examples"].items():
+            if case["expected"] or not case["passed"]:
+                print("loss-" + name, case, flush=True)
+            ok &= case["passed"]
         for mutant, expected in MUTANTS:
             base = PROFILES[2] if mutant in ("forget_migrated_history","timeout_activation","stale_epoch","premature_activation") else PROFILES[0]
             c = replace(base, name=mutant, mutant=mutant)

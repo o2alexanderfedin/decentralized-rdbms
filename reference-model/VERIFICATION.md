@@ -1,6 +1,6 @@
-# Reference-model verification report — issues #2 and #29
+# Reference-model verification report — issues #2, #29 and #33
 
-**Status:** bounded model checked; reproducible reference evidence, not production qualification · 2026-12-31
+**Status:** bounded model checked; reproducible reference evidence, not production qualification · 2027-01-01
 
 **Architecture baseline:** main commit `243503492e7ef4cd732fda5d87681cb000000ebd`, PRD and 4+1 architecture draft 0.2. This model implements the reference-model portion of R03–R05, R14, R17; S1–S3, S5, S9 and the order-home part of S12. It is independent of the future production counter.
 
@@ -72,7 +72,37 @@ Counts are sums across distinct profile graphs, not counts of globally distinct 
 | Fenced ownership | Both writers never active for one home; checkpoint/fence frontier monotone; activation requires final frontier at B. Epoch is checked for new authority, not used to invalidate old committed effects. |
 | Convergence after repair | Equal applied log and complete order/receipt projections, no stranded staged dependencies after delivery drains. |
 
-## Negative controls (all detected; shortest witness length)
+## Permanent peer loss (#33)
+
+For each of the same 11,957 durable cuts, the checker independently loses A and B. It crashes the lost peer, partitions the link and restarts only the survivor if necessary. The lost peer's durable state stays frozen. The survivor receives nothing new. It tries its own queued records in append order. Parents always have lower indices, so one pass reaches a fixed point. The checker verifies every remaining record lacks a parent, and every applicable transfer credits the survivor once.
+
+B attempts activation even when it must refuse. In phases 0–2 it lacks a durable certificate. In phase 3 it needs every record in the certified frontier applied locally. Phase 4 already has B active. Activation changes only the phase. A retains home-A authority in phases 0–1 and stays fenced thereafter if B disappears. B retains home-B authority throughout.
+
+Each configured lookup and submission starts independently from that fixed point, using the same epoch choices as BFS. An independent oracle checks the local receipt, binding, epoch, authority and quantity. Exact retries must return the identical outcome and receipt with no further state change. Every step also runs the existing edge checks, including global decision uniqueness, conservation, monotonic history and receipt visibility.
+
+**Measured results across seven profiles** with 23,914 loss cases, 138,950 independent probes and 138,950 retries. With A lost in phase 3, B could activate in 1,568 of 2,496 cases. Of those, 898 already had the frontier and 670 required inbox records. The other 928 stayed blocked.
+
+| Lost peer | Probe | Committed | Rejected | Deferred | Unknown | Digest mismatch |
+|---|---|---:|---:|---:|---:|---:|
+| A | Lookup | 13,028 | 398 | 0 | 10,206 | 5,056 |
+| A | Submit | 19,442 | 793 | 3,319 | 10,113 | 7,120 |
+| B | Lookup | 14,145 | 535 | 0 | 8,688 | 5,320 |
+| B | Submit | 21,930 | 1,054 | 558 | 9,375 | 7,870 |
+
+All terminal lookups replay existing receipts. Of the terminal submissions, 1,238 committed and 49 rejected **new** decisions. The other 40,134 commits and 1,798 rejections replayed prior receipts. Counts exclude the retry and describe alternative branches. These are bounded counts, with no probability weighting or claim to enumerate every future survivor schedule.
+
+| Lost peer | Survivor rights | Inaccessible rights | Pending transfers | Spent units | Inbox transfers credited | Inbox transfers blocked |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 5,741 | 9,073 | 4,059 | 16,998 | 1,705 | 330 |
+| B | 9,893 | 4,036 | 4,944 | 16,998 | 820 | 27 |
+
+The first four columns of quantities sum to three units **per cut**, measured after settling and before probes. The final two columns count inbox processing and add no extra units. A pending transfer includes any sent transfer lacking recipient application, even if never delivered. Only the survivor's own grant and local records are directly observable. Exact remote balances, global spend and outstanding transfers use explorer history. An operator cannot infer them from silence or issue replacement stock on that basis.
+
+[Schema 2 evidence](evidence/verification.json) groups each profile by lost peer under `lost_peer`. Absent outcome keys count as zero. The `new` and `replay` counters split terminal submissions. The `phase_3` breakdown applies to B surviving. The included traces cover A lost in phases [0](evidence/loss-phase0.json), [1](evidence/loss-phase1.json), [2](evidence/loss-phase2.json), 3 ([blocked](evidence/loss-phase3-blocked.json), [ready](evidence/loss-phase3-ready.json), [inbox-assisted](evidence/loss-phase3-assisted.json)) and [4](evidence/loss-phase4.json), plus [fenced A](evidence/loss-fenced-A.json), [replica receipt replay](evidence/loss-replica.json) and [blocked credit](evidence/loss-blocked-credit.json).
+
+Three directed negative controls must fail on the post-loss edge. [Early activation](evidence/loss-early.json) violates the handoff frontier. [Crediting a dependent transfer](evidence/loss-unearned.json) violates causal closure. [Seizing A's grant](evidence/loss-seizure.json) violates materialized ownership even though the sum still balances. The replay test reconstructs every action and compares the full state, outcome and invariant names.
+
+## BFS negative controls (all detected, shortest witness length)
 
 Each mutant differs from the safe transition system by a deliberate broken rule. The checker halts at the first violation for that mutant and writes a replayable JSON trace containing actions, results, state snapshots and invariant names. The exact S9 witness is additionally recorded even though unauthorized admission is detected earlier by BFS.
 
@@ -92,7 +122,7 @@ The negative controls are deliberately not production code paths. Running their 
 
 ## Directed acceptance tests
 
-14 tests: exact S9 lost reply, two concurrent-arrival orders, altered target and arguments, terminal refusal/retry, independent offline multi-unit sales exhausting all rights, insufficient rights/defer then transfer, reordered transfer and sale with staged restart, transfer chain and duplicate replay, interrupted handoff including post-checkpoint writes, stale routes/epochs, migration of a deferred binding, the duplicate-effect/merge-key distinction, and replay of every saved trace. They complement—not substitute for—exhaustive exploration.
+The 14 original tests cover exact S9 lost reply, two concurrent-arrival orders, altered target and arguments, terminal refusal/retry, independent offline multi-unit sales exhausting all rights, insufficient rights/defer then transfer, reordered transfer and sale with staged restart, transfer chain and duplicate replay, interrupted handoff including post-checkpoint writes, stale routes/epochs, migration of a deferred binding, the duplicate-effect/merge-key distinction, and replay of every saved trace. Six additional tests cover survivor-only processing, receipt finality, independent probes, retry regression, premature activation and coverage counts.
 
 Evidence: [verification.json](evidence/verification.json), [S9 positive](evidence/s9-lost-reply.json), [S9 duplicate negative](evidence/s9-duplicate-negative.json), and the nine mutation-specific JSON files. In JSON, peer index 0=A and 1=B; request/payload indices refer to the catalog in model.py; receipt indexes and bit masks refer to the record list in that state. A lost client reply does not delete a receipt. The named record fields include origin and sequence.
 
@@ -104,6 +134,7 @@ Executed on Linux x86_64, Python 3.12.16, standard library only. Run `sh referen
 
 ## References
 
+- [Issue #33](https://github.com/o2alexanderfedin/slicesql/issues/33)
 - [Issue #2](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/2)
 - [Issue #29](https://github.com/o2alexanderfedin/decentralized-rdbms/issues/29)
 - [Architecture baseline draft 0.2 (pinned)](https://github.com/o2alexanderfedin/decentralized-rdbms/blob/243503492e7ef4cd732fda5d87681cb000000ebd/docs/Decentralized-RDBMS-Architecture.md) · [Current architecture](../docs/Decentralized-RDBMS-Architecture.md)

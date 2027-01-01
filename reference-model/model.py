@@ -198,8 +198,18 @@ def step(s, a, c):
         if c.mutant == "timeout_activation" and s.phase == 1:
             return replace(s,phase=5), Outcome("unsafe-activation")
         if s.phase == 3 and (c.mutant == "premature_activation" or s.frontier & ~s.applied[1] == 0):
+            if c.mutant == "seize_grant":
+                return replace(s, phase=4, rights=(0, sum(s.rights))), Outcome("successor-active")
             return replace(s,phase=4), Outcome("successor-active")
     return s, Outcome("unavailable")
+
+
+def request_actions(c, p):
+    for t in c.requests:
+        for v in c.payloads:
+            for e in ((0,1) if c.migration and t == 0 else (0,)):
+                yield Action("submit",p,t,v,e)
+            yield Action("lookup",p,t,v)
 
 
 def actions(s,c):
@@ -208,11 +218,7 @@ def actions(s,c):
         yield Action("crash" if s.up & (1 << p) else "restart",p)
         if not s.up & (1 << p):
             continue
-        for t in c.requests:
-            for v in c.payloads:
-                for e in ((0,1) if c.migration and t == 0 else (0,)):
-                    yield Action("submit",p,t,v,e)
-                yield Action("lookup",p,t,v)
+        yield from request_actions(c, p)
         if c.transfers:
             yield Action("transfer",p)
         for i in bits(s.applied[1-p]):

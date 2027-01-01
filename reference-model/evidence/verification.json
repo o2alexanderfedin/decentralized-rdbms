@@ -9,6 +9,106 @@
     "request_tokens": 2,
     "retry_fault_bound": "unbounded no-op cycles collapsed by exact state equality"
   },
+  "loss_examples": {
+    "blocked-credit": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 0,
+      "violations": []
+    },
+    "early": {
+      "expected": "incomplete-handoff",
+      "lost": "A",
+      "passed": true,
+      "phase": 3,
+      "violations": [
+        "incomplete-handoff"
+      ]
+    },
+    "fenced-A": {
+      "expected": null,
+      "lost": "B",
+      "passed": true,
+      "phase": 2,
+      "violations": []
+    },
+    "phase0": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 0,
+      "violations": []
+    },
+    "phase1": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 1,
+      "violations": []
+    },
+    "phase2": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 2,
+      "violations": []
+    },
+    "phase3-assisted": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 3,
+      "violations": []
+    },
+    "phase3-blocked": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 3,
+      "violations": []
+    },
+    "phase3-ready": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 3,
+      "violations": []
+    },
+    "phase4": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 4,
+      "violations": []
+    },
+    "replica": {
+      "expected": null,
+      "lost": "A",
+      "passed": true,
+      "phase": 0,
+      "violations": []
+    },
+    "seizure": {
+      "expected": "materialized-rights",
+      "lost": "A",
+      "passed": true,
+      "phase": 3,
+      "violations": [
+        "lost-peer-changed",
+        "materialized-rights"
+      ]
+    },
+    "unearned": {
+      "expected": "causal-closure",
+      "lost": "A",
+      "passed": true,
+      "phase": 0,
+      "violations": [
+        "causal-closure"
+      ]
+    }
+  },
   "negative": {
     "double_credit": {
       "counterexample_length": 4,
@@ -136,6 +236,82 @@
         "transfers": 1
       },
       "drained_cuts": 7014,
+      "loss_cases": 14028,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 430,
+            "1": 1298,
+            "2": 1965,
+            "3": 1965,
+            "4": 1356
+          },
+          "explorer_units": {
+            "inaccessible": 4703,
+            "pending": 2159,
+            "spent": 11063,
+            "survivor": 3117
+          },
+          "lookup": {
+            "committed": 9377,
+            "unknown": 4651
+          },
+          "new": {
+            "committed": 540
+          },
+          "phase_3": {
+            "blocked": 736,
+            "inbox-assisted": 520,
+            "ready": 709
+          },
+          "replay": {
+            "committed": 13993
+          },
+          "submit": {
+            "committed": 14533,
+            "deferred": 2139,
+            "unknown": 4370
+          },
+          "transfers": {
+            "blocked": 232,
+            "credited": 1151
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 430,
+            "1": 1298,
+            "2": 1965,
+            "3": 1965,
+            "4": 1356
+          },
+          "explorer_units": {
+            "inaccessible": 1966,
+            "pending": 3038,
+            "spent": 11063,
+            "survivor": 4975
+          },
+          "lookup": {
+            "committed": 9911,
+            "unknown": 4117
+          },
+          "new": {
+            "committed": 125
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 16050
+          },
+          "submit": {
+            "committed": 16175,
+            "unknown": 4867
+          },
+          "transfers": {
+            "blocked": 0,
+            "credited": 272
+          }
+        }
+      },
       "maximum_shortest_path": 19,
       "outcomes": {
         "applied": 15168,
@@ -193,6 +369,70 @@
         "transfers": 1
       },
       "drained_cuts": 430,
+      "loss_cases": 860,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 430
+          },
+          "explorer_units": {
+            "inaccessible": 288,
+            "pending": 161,
+            "spent": 656,
+            "survivor": 185
+          },
+          "lookup": {
+            "committed": 528,
+            "unknown": 332
+          },
+          "new": {
+            "committed": 21
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 528
+          },
+          "submit": {
+            "committed": 549,
+            "deferred": 142,
+            "unknown": 169
+          },
+          "transfers": {
+            "blocked": 13,
+            "credited": 67
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 430
+          },
+          "explorer_units": {
+            "inaccessible": 118,
+            "pending": 194,
+            "spent": 656,
+            "survivor": 322
+          },
+          "lookup": {
+            "committed": 585,
+            "unknown": 275
+          },
+          "new": {
+            "committed": 41
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 585
+          },
+          "submit": {
+            "committed": 626,
+            "unknown": 234
+          },
+          "transfers": {
+            "blocked": 0,
+            "credited": 34
+          }
+        }
+      },
       "maximum_shortest_path": 12,
       "outcomes": {
         "applied": 1072,
@@ -244,6 +484,82 @@
         "transfers": 1
       },
       "drained_cuts": 564,
+      "loss_cases": 1128,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 48,
+            "1": 117,
+            "2": 149,
+            "3": 149,
+            "4": 101
+          },
+          "explorer_units": {
+            "inaccessible": 594,
+            "pending": 219,
+            "spent": 492,
+            "survivor": 387
+          },
+          "lookup": {
+            "committed": 351,
+            "unknown": 213
+          },
+          "new": {
+            "committed": 14
+          },
+          "phase_3": {
+            "blocked": 53,
+            "inbox-assisted": 41,
+            "ready": 55
+          },
+          "replay": {
+            "committed": 702
+          },
+          "submit": {
+            "committed": 716,
+            "deferred": 23,
+            "unknown": 389
+          },
+          "transfers": {
+            "blocked": 14,
+            "credited": 67
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 48,
+            "1": 117,
+            "2": 149,
+            "3": 149,
+            "4": 101
+          },
+          "explorer_units": {
+            "inaccessible": 320,
+            "pending": 224,
+            "spent": 492,
+            "survivor": 656
+          },
+          "lookup": {
+            "committed": 482,
+            "unknown": 82
+          },
+          "new": {
+            "committed": 18
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 964
+          },
+          "submit": {
+            "committed": 982,
+            "unknown": 146
+          },
+          "transfers": {
+            "blocked": 0,
+            "credited": 62
+          }
+        }
+      },
       "maximum_shortest_path": 13,
       "outcomes": {
         "applied": 956,
@@ -306,6 +622,95 @@
         "transfers": 1
       },
       "drained_cuts": 1507,
+      "loss_cases": 3014,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 123,
+            "1": 308,
+            "2": 382,
+            "3": 382,
+            "4": 312
+          },
+          "explorer_units": {
+            "inaccessible": 1895,
+            "pending": 571,
+            "spent": 1120,
+            "survivor": 935
+          },
+          "lookup": {
+            "committed": 592,
+            "digest-mismatch": 1926,
+            "rejected": 371,
+            "unknown": 1632
+          },
+          "new": {
+            "committed": 50,
+            "rejected": 24
+          },
+          "phase_3": {
+            "blocked": 139,
+            "inbox-assisted": 109,
+            "ready": 134
+          },
+          "replay": {
+            "committed": 1184,
+            "rejected": 742
+          },
+          "submit": {
+            "committed": 1234,
+            "deferred": 67,
+            "digest-mismatch": 3990,
+            "rejected": 766,
+            "unknown": 2985
+          },
+          "transfers": {
+            "blocked": 28,
+            "credited": 151
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 123,
+            "1": 308,
+            "2": 382,
+            "3": 382,
+            "4": 312
+          },
+          "explorer_units": {
+            "inaccessible": 784,
+            "pending": 542,
+            "spent": 1120,
+            "survivor": 2075
+          },
+          "lookup": {
+            "committed": 781,
+            "digest-mismatch": 2606,
+            "rejected": 494,
+            "unknown": 640
+          },
+          "new": {
+            "committed": 27,
+            "rejected": 18
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 1562,
+            "rejected": 988
+          },
+          "submit": {
+            "committed": 1589,
+            "deferred": 37,
+            "digest-mismatch": 5156,
+            "rejected": 1006,
+            "unknown": 1254
+          },
+          "transfers": {
+            "blocked": 2,
+            "credited": 180
+          }
+        }
+      },
       "maximum_shortest_path": 16,
       "outcomes": {
         "applied": 2636,
@@ -366,6 +771,75 @@
         "transfers": 1
       },
       "drained_cuts": 2009,
+      "loss_cases": 4018,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 2009
+          },
+          "explorer_units": {
+            "inaccessible": 1262,
+            "pending": 637,
+            "spent": 3315,
+            "survivor": 813
+          },
+          "lookup": {
+            "committed": 1970,
+            "digest-mismatch": 2984,
+            "unknown": 3082
+          },
+          "new": {
+            "committed": 230
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 1970
+          },
+          "submit": {
+            "committed": 2200,
+            "deferred": 948,
+            "digest-mismatch": 2984,
+            "unknown": 1904
+          },
+          "transfers": {
+            "blocked": 25,
+            "credited": 179
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 2009
+          },
+          "explorer_units": {
+            "inaccessible": 634,
+            "pending": 637,
+            "spent": 3315,
+            "survivor": 1441
+          },
+          "lookup": {
+            "committed": 2061,
+            "digest-mismatch": 2482,
+            "unknown": 3493
+          },
+          "new": {
+            "committed": 130
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 2061
+          },
+          "submit": {
+            "committed": 2191,
+            "deferred": 489,
+            "digest-mismatch": 2482,
+            "unknown": 2874
+          },
+          "transfers": {
+            "blocked": 25,
+            "credited": 179
+          }
+        }
+      },
       "maximum_shortest_path": 15,
       "outcomes": {
         "applied": 5104,
@@ -416,6 +890,78 @@
         "transfers": 1
       },
       "drained_cuts": 123,
+      "loss_cases": 246,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 123
+          },
+          "explorer_units": {
+            "inaccessible": 144,
+            "pending": 59,
+            "spent": 95,
+            "survivor": 71
+          },
+          "lookup": {
+            "committed": 46,
+            "digest-mismatch": 146,
+            "rejected": 27,
+            "unknown": 150
+          },
+          "new": {},
+          "phase_3": {},
+          "replay": {
+            "committed": 46,
+            "rejected": 27
+          },
+          "submit": {
+            "committed": 46,
+            "digest-mismatch": 146,
+            "rejected": 27,
+            "unknown": 150
+          },
+          "transfers": {
+            "blocked": 2,
+            "credited": 11
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 123
+          },
+          "explorer_units": {
+            "inaccessible": 60,
+            "pending": 48,
+            "spent": 95,
+            "survivor": 166
+          },
+          "lookup": {
+            "committed": 68,
+            "digest-mismatch": 232,
+            "rejected": 41,
+            "unknown": 28
+          },
+          "new": {
+            "committed": 11,
+            "rejected": 7
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 68,
+            "rejected": 41
+          },
+          "submit": {
+            "committed": 79,
+            "deferred": 10,
+            "digest-mismatch": 232,
+            "rejected": 48
+          },
+          "transfers": {
+            "blocked": 0,
+            "credited": 22
+          }
+        }
+      },
       "maximum_shortest_path": 9,
       "outcomes": {
         "applied": 248,
@@ -465,6 +1011,67 @@
         "transfers": 2
       },
       "drained_cuts": 310,
+      "loss_cases": 620,
+      "lost_peer": {
+        "A": {
+          "cases_by_phase": {
+            "0": 310
+          },
+          "explorer_units": {
+            "inaccessible": 187,
+            "pending": 253,
+            "spent": 257,
+            "survivor": 233
+          },
+          "lookup": {
+            "committed": 164,
+            "unknown": 146
+          },
+          "new": {},
+          "phase_3": {},
+          "replay": {
+            "committed": 164
+          },
+          "submit": {
+            "committed": 164,
+            "unknown": 146
+          },
+          "transfers": {
+            "blocked": 16,
+            "credited": 79
+          }
+        },
+        "B": {
+          "cases_by_phase": {
+            "0": 310
+          },
+          "explorer_units": {
+            "inaccessible": 154,
+            "pending": 261,
+            "spent": 257,
+            "survivor": 258
+          },
+          "lookup": {
+            "committed": 257,
+            "unknown": 53
+          },
+          "new": {
+            "committed": 31
+          },
+          "phase_3": {},
+          "replay": {
+            "committed": 257
+          },
+          "submit": {
+            "committed": 288,
+            "deferred": 22
+          },
+          "transfers": {
+            "blocked": 0,
+            "credited": 71
+          }
+        }
+      },
       "maximum_shortest_path": 12,
       "outcomes": {
         "applied": 756,
@@ -502,5 +1109,5 @@
     "negative_sales": 2,
     "negative_unique_request_keys": 1
   },
-  "schema": 1
+  "schema": 2
 }
